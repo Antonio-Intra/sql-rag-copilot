@@ -1,0 +1,349 @@
+{
+  "version": "1.0.0",
+  "domain": "Synthetic Retail & Supply Chain Operations",
+  "dialect": "sqlite",
+  "restricted_tables": [
+    "audit_logs_restricted"
+  ],
+  "restricted_columns": [
+    "secret_token",
+    "actor_email"
+  ],
+  "allowed_tables": [
+    {
+      "name": "stores",
+      "description": "Physical retail store locations with geographic region, format, and opening date.",
+      "synonyms": [
+        "lojas",
+        "loja",
+        "filiais",
+        "filial",
+        "unidades",
+        "regiao",
+        "regioes",
+        "estados",
+        "cidades",
+        "formato",
+        "stores",
+        "store",
+        "branches",
+        "region"
+      ],
+      "columns": [
+        {"name": "id", "type": "INTEGER", "description": "Primary key of the store", "synonyms": ["store id"]},
+        {"name": "store_code", "type": "TEXT", "description": "Unique human-readable store code (e.g., STR-001)", "synonyms": ["codigo loja"]},
+        {"name": "name", "type": "TEXT", "description": "Store display name", "synonyms": ["nome loja", "store name"]},
+        {"name": "city", "type": "TEXT", "description": "City where the store operates", "synonyms": ["cidade"]},
+        {"name": "state", "type": "TEXT", "description": "Two-letter state abbreviation", "synonyms": ["estado", "uf"]},
+        {"name": "region", "type": "TEXT", "description": "Macro region (Southeast, South, Northeast, Midwest)", "synonyms": ["regiao", "area"]},
+        {"name": "store_format", "type": "TEXT", "description": "Store size tier (Hypermarket, Supermarket, Express, Neighborhood)", "synonyms": ["formato", "porte"]},
+        {"name": "opened_at", "type": "TEXT", "description": "Opening date in ISO YYYY-MM-DD format", "synonyms": ["inauguracao", "abertura"]}
+      ],
+      "recommended_joins": [
+        "sales_orders.store_id = stores.id",
+        "inventory_snapshots.store_id = stores.id"
+      ]
+    },
+    {
+      "name": "categories",
+      "description": "Product categories grouped by retail department and target gross margin percentage.",
+      "synonyms": [
+        "categorias",
+        "categoria",
+        "departamento",
+        "departamentos",
+        "margem alvo",
+        "categories",
+        "category",
+        "department",
+        "target margin"
+      ],
+      "columns": [
+        {"name": "id", "type": "INTEGER", "description": "Primary key of the category", "synonyms": ["category id"]},
+        {"name": "name", "type": "TEXT", "description": "Category name (Beverages, Pantry & Dry Goods, etc.)", "synonyms": ["nome categoria"]},
+        {"name": "department", "type": "TEXT", "description": "Macro department grouping", "synonyms": ["departamento"]},
+        {"name": "target_margin_pct", "type": "REAL", "description": "Planned gross margin percentage target (0-100)", "synonyms": ["meta margem", "margem esperada"]}
+      ],
+      "recommended_joins": [
+        "products.category_id = categories.id"
+      ]
+    },
+    {
+      "name": "suppliers",
+      "description": "Merchandise suppliers with region, replenishment lead time in days, and reliability score.",
+      "synonyms": [
+        "fornecedores",
+        "fornecedor",
+        "prazo entrega",
+        "lead time",
+        "confiabilidade",
+        "suppliers",
+        "supplier",
+        "vendor",
+        "reliability"
+      ],
+      "columns": [
+        {"name": "id", "type": "INTEGER", "description": "Primary key of the supplier", "synonyms": ["supplier id"]},
+        {"name": "name", "type": "TEXT", "description": "Supplier name", "synonyms": ["nome fornecedor", "vendor name"]},
+        {"name": "region", "type": "TEXT", "description": "Supplier primary distribution region", "synonyms": ["regiao fornecedor"]},
+        {"name": "lead_time_days", "type": "INTEGER", "description": "Average replenishment lead time in days", "synonyms": ["prazo", "tempo reposicao", "lead time"]},
+        {"name": "reliability_score", "type": "REAL", "description": "On-time delivery score between 0.0 and 1.0", "synonyms": ["confiabilidade", "sla", "score"]}
+      ],
+      "recommended_joins": [
+        "products.supplier_id = suppliers.id"
+      ]
+    },
+    {
+      "name": "products",
+      "description": "SKU catalog with unit cost, unit price, active flag, category, and supplier.",
+      "synonyms": [
+        "produtos",
+        "produto",
+        "sku",
+        "skus",
+        "itens",
+        "catalogo",
+        "preco",
+        "custo",
+        "products",
+        "product",
+        "items",
+        "catalog"
+      ],
+      "columns": [
+        {"name": "id", "type": "INTEGER", "description": "Primary key of the product", "synonyms": ["product id"]},
+        {"name": "sku", "type": "TEXT", "description": "Stock Keeping Unit code", "synonyms": ["codigo sku"]},
+        {"name": "name", "type": "TEXT", "description": "Product name", "synonyms": ["nome produto", "item"]},
+        {"name": "category_id", "type": "INTEGER", "description": "Foreign key to categories.id", "synonyms": ["categoria"]},
+        {"name": "supplier_id", "type": "INTEGER", "description": "Foreign key to suppliers.id", "synonyms": ["fornecedor"]},
+        {"name": "unit_cost", "type": "REAL", "description": "Unit purchase cost", "synonyms": ["custo unitario"]},
+        {"name": "unit_price", "type": "REAL", "description": "Catalog selling price", "synonyms": ["preco unitario"]},
+        {"name": "is_active", "type": "INTEGER", "description": "1 if active in assortment, 0 if discontinued", "synonyms": ["ativo", "active"]}
+      ],
+      "recommended_joins": [
+        "products.category_id = categories.id",
+        "products.supplier_id = suppliers.id",
+        "inventory_snapshots.product_id = products.id",
+        "sales_order_items.product_id = products.id"
+      ]
+    },
+    {
+      "name": "inventory_snapshots",
+      "description": "Periodic store-SKU inventory levels, reorder thresholds, and stockout indicators.",
+      "synonyms": [
+        "estoque",
+        "estoques",
+        "inventario",
+        "ruptura",
+        "rupturas",
+        "falta",
+        "reposicao",
+        "inventory",
+        "stock",
+        "stockout",
+        "stockouts",
+        "out of stock",
+        "reorder"
+      ],
+      "columns": [
+        {"name": "id", "type": "INTEGER", "description": "Primary key of snapshot row", "synonyms": ["snapshot id"]},
+        {"name": "store_id", "type": "INTEGER", "description": "Foreign key to stores.id", "synonyms": ["loja"]},
+        {"name": "product_id", "type": "INTEGER", "description": "Foreign key to products.id", "synonyms": ["produto"]},
+        {"name": "snapshot_date", "type": "TEXT", "description": "Snapshot date in ISO YYYY-MM-DD", "synonyms": ["data estoque"]},
+        {"name": "on_hand_qty", "type": "INTEGER", "description": "Current physical units on hand", "synonyms": ["quantidade estoque", "saldo"]},
+        {"name": "reorder_point", "type": "INTEGER", "description": "Minimum stock threshold for replenishment", "synonyms": ["ponto pedido", "estoque minimo"]},
+        {"name": "stockout_flag", "type": "INTEGER", "description": "1 when out of stock (on_hand_qty = 0), 0 otherwise", "synonyms": ["flag ruptura", "em ruptura", "sem estoque"]}
+      ],
+      "recommended_joins": [
+        "inventory_snapshots.store_id = stores.id",
+        "inventory_snapshots.product_id = products.id"
+      ]
+    },
+    {
+      "name": "sales_orders",
+      "description": "Customer sales orders by store, date, sales channel, order status, discount, and total amount.",
+      "synonyms": [
+        "pedidos",
+        "pedido",
+        "vendas",
+        "venda",
+        "faturamento",
+        "receita",
+        "canal",
+        "canais",
+        "ticket medio",
+        "desconto",
+        "orders",
+        "order",
+        "sales",
+        "revenue",
+        "channel",
+        "aov"
+      ],
+      "columns": [
+        {"name": "id", "type": "INTEGER", "description": "Primary key of the order", "synonyms": ["order id"]},
+        {"name": "store_id", "type": "INTEGER", "description": "Foreign key to stores.id", "synonyms": ["loja"]},
+        {"name": "order_date", "type": "TEXT", "description": "Order date in ISO YYYY-MM-DD", "synonyms": ["data pedido", "data venda"]},
+        {"name": "channel", "type": "TEXT", "description": "Sales channel (in_store, ecommerce, mobile_app, b2b_pickup)", "synonyms": ["canal venda"]},
+        {"name": "status", "type": "TEXT", "description": "Order status (completed, cancelled, returned)", "synonyms": ["status pedido"]},
+        {"name": "discount_amount", "type": "REAL", "description": "Discount amount applied to the order", "synonyms": ["desconto"]},
+        {"name": "total_amount", "type": "REAL", "description": "Net order total after discount", "synonyms": ["valor total", "receita liquida"]}
+      ],
+      "recommended_joins": [
+        "sales_orders.store_id = stores.id",
+        "sales_order_items.order_id = sales_orders.id"
+      ]
+    },
+    {
+      "name": "sales_order_items",
+      "description": "Line-level product quantities, prices, revenue, and cost for each sales order.",
+      "synonyms": [
+        "itens pedido",
+        "itens vendidos",
+        "margem",
+        "margem bruta",
+        "lucro",
+        "custo vendido",
+        "cmv",
+        "cogs",
+        "order items",
+        "gross margin",
+        "line revenue",
+        "line cost"
+      ],
+      "columns": [
+        {"name": "id", "type": "INTEGER", "description": "Primary key of order line item", "synonyms": ["item id"]},
+        {"name": "order_id", "type": "INTEGER", "description": "Foreign key to sales_orders.id", "synonyms": ["pedido"]},
+        {"name": "product_id", "type": "INTEGER", "description": "Foreign key to products.id", "synonyms": ["produto"]},
+        {"name": "quantity", "type": "INTEGER", "description": "Units sold on this line", "synonyms": ["quantidade", "qtd"]},
+        {"name": "unit_price", "type": "REAL", "description": "Unit selling price at order time", "synonyms": ["preco unitario"]},
+        {"name": "line_revenue", "type": "REAL", "description": "Gross line revenue (quantity * unit_price)", "synonyms": ["receita linha", "faturamento item"]},
+        {"name": "line_cost", "type": "REAL", "description": "Total line cost (quantity * unit_cost)", "synonyms": ["custo linha", "cmv"]}
+      ],
+      "recommended_joins": [
+        "sales_order_items.order_id = sales_orders.id",
+        "sales_order_items.product_id = products.id"
+      ]
+    }
+  ],
+  "business_metrics": [
+    {
+      "name": "stockout_rate",
+      "display_name": "Stockout Rate / Taxa de Ruptura",
+      "description": "Percentage of inventory snapshots with stockout_flag = 1 out of total snapshots.",
+      "synonyms": [
+        "taxa de ruptura",
+        "indice de ruptura",
+        "ruptura de estoque",
+        "stockout rate",
+        "out of stock rate",
+        "indisponibilidade"
+      ],
+      "required_tables": ["inventory_snapshots"],
+      "sql_formula": "ROUND(100.0 * SUM(CASE WHEN inventory_snapshots.stockout_flag = 1 THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2)"
+    },
+    {
+      "name": "gross_margin_pct",
+      "display_name": "Gross Margin Pct / Margem Bruta (%)",
+      "description": "Percentage gross profit over line revenue for completed orders.",
+      "synonyms": [
+        "margem bruta",
+        "margem percentual",
+        "lucro bruto",
+        "rentabilidade",
+        "gross margin",
+        "margin pct",
+        "profit margin"
+      ],
+      "required_tables": ["sales_order_items", "sales_orders"],
+      "sql_formula": "ROUND(100.0 * (SUM(sales_order_items.line_revenue) - SUM(sales_order_items.line_cost)) / NULLIF(SUM(sales_order_items.line_revenue), 0), 2)"
+    },
+    {
+      "name": "average_order_value",
+      "display_name": "Average Order Value / Ticket Medio",
+      "description": "Average total_amount across completed sales orders.",
+      "synonyms": [
+        "ticket medio",
+        "valor medio pedido",
+        "aov",
+        "average order value",
+        "basket size"
+      ],
+      "required_tables": ["sales_orders"],
+      "sql_formula": "ROUND(AVG(CASE WHEN sales_orders.status = 'completed' THEN sales_orders.total_amount END), 2)"
+    },
+    {
+      "name": "revenue_by_region_channel",
+      "display_name": "Revenue by Region & Channel / Receita por Regiao e Canal",
+      "description": "Total completed order revenue segmented by store macro region and sales channel.",
+      "synonyms": [
+        "receita por regiao",
+        "faturamento por canal",
+        "vendas por regiao e canal",
+        "revenue by region",
+        "revenue by channel"
+      ],
+      "required_tables": ["sales_orders", "stores"],
+      "sql_formula": "ROUND(SUM(CASE WHEN sales_orders.status = 'completed' THEN sales_orders.total_amount ELSE 0 END), 2)"
+    },
+    {
+      "name": "supplier_lead_time_stockout_exposure",
+      "display_name": "Supplier Lead Time & Stockout Exposure / Exposicao a Ruptura por Fornecedor",
+      "description": "Correlates supplier lead_time_days and reliability_score with observed SKU stockout snapshots.",
+      "synonyms": [
+        "lead time fornecedor",
+        "exposicao ruptura",
+        "risco fornecedor",
+        "supplier lead time",
+        "stockout exposure",
+        "supply risk"
+      ],
+      "required_tables": ["suppliers", "products", "inventory_snapshots"],
+      "sql_formula": "ROUND(100.0 * SUM(CASE WHEN inventory_snapshots.stockout_flag = 1 THEN 1 ELSE 0 END) / NULLIF(COUNT(inventory_snapshots.id), 0), 2)"
+    }
+  ],
+  "few_shot_examples": [
+    {
+      "id": "ex_stockout_by_store",
+      "intent": "Stockout rate by store and region",
+      "question": "Qual a taxa de ruptura de estoque por loja e regiao?",
+      "tables": ["inventory_snapshots", "stores"],
+      "sql": "SELECT s.store_code, s.name AS store_name, s.region, COUNT(i.id) AS total_snapshots, SUM(i.stockout_flag) AS stockout_count, ROUND(100.0 * SUM(i.stockout_flag) / NULLIF(COUNT(i.id), 0), 2) AS stockout_rate_pct FROM inventory_snapshots i JOIN stores s ON i.store_id = s.id GROUP BY s.id, s.store_code, s.name, s.region ORDER BY stockout_rate_pct DESC LIMIT 20;"
+    },
+    {
+      "id": "ex_gross_margin_by_category",
+      "intent": "Gross margin vs target margin by category",
+      "question": "Compare a margem bruta realizada com a meta por categoria em pedidos concluidos.",
+      "tables": ["sales_order_items", "sales_orders", "products", "categories"],
+      "sql": "SELECT c.name AS category_name, c.target_margin_pct, ROUND(SUM(oi.line_revenue), 2) AS total_revenue, ROUND(SUM(oi.line_cost), 2) AS total_cost, ROUND(100.0 * (SUM(oi.line_revenue) - SUM(oi.line_cost)) / NULLIF(SUM(oi.line_revenue), 0), 2) AS actual_margin_pct FROM sales_order_items oi JOIN sales_orders o ON oi.order_id = o.id JOIN products p ON oi.product_id = p.id JOIN categories c ON p.category_id = c.id WHERE o.status = 'completed' GROUP BY c.id, c.name, c.target_margin_pct ORDER BY actual_margin_pct DESC LIMIT 20;"
+    },
+    {
+      "id": "ex_aov_by_channel",
+      "intent": "Average order value by sales channel",
+      "question": "Qual e o ticket medio e volume de pedidos por canal de venda?",
+      "tables": ["sales_orders"],
+      "sql": "SELECT channel, COUNT(*) AS completed_orders, ROUND(SUM(total_amount), 2) AS net_revenue, ROUND(AVG(total_amount), 2) AS avg_order_value FROM sales_orders WHERE status = 'completed' GROUP BY channel ORDER BY avg_order_value DESC LIMIT 20;"
+    },
+    {
+      "id": "ex_revenue_region_channel",
+      "intent": "Revenue by region and channel",
+      "question": "Mostre a receita de vendas por regiao e canal nos pedidos concluidos.",
+      "tables": ["sales_orders", "stores"],
+      "sql": "SELECT s.region, o.channel, COUNT(o.id) AS order_count, ROUND(SUM(o.total_amount), 2) AS net_revenue FROM sales_orders o JOIN stores s ON o.store_id = s.id WHERE o.status = 'completed' GROUP BY s.region, o.channel ORDER BY net_revenue DESC LIMIT 25;"
+    },
+    {
+      "id": "ex_supplier_lead_time_exposure",
+      "intent": "Supplier lead time and stockout exposure",
+      "question": "Quais fornecedores combinam maior lead time com maior taxa de ruptura?",
+      "tables": ["suppliers", "products", "inventory_snapshots"],
+      "sql": "SELECT sup.name AS supplier_name, sup.region, sup.lead_time_days, sup.reliability_score, COUNT(inv.id) AS snapshot_count, SUM(inv.stockout_flag) AS stockout_events, ROUND(100.0 * SUM(inv.stockout_flag) / NULLIF(COUNT(inv.id), 0), 2) AS stockout_rate_pct FROM suppliers sup JOIN products p ON p.supplier_id = sup.id JOIN inventory_snapshots inv ON inv.product_id = p.id GROUP BY sup.id, sup.name, sup.region, sup.lead_time_days, sup.reliability_score ORDER BY stockout_rate_pct DESC, sup.lead_time_days DESC LIMIT 20;"
+    },
+    {
+      "id": "ex_top_products_revenue",
+      "intent": "Top products by revenue and margin",
+      "question": "Quais sao os 10 produtos com maior receita em pedidos concluidos?",
+      "tables": ["sales_order_items", "sales_orders", "products"],
+      "sql": "SELECT p.sku, p.name AS product_name, SUM(oi.quantity) AS units_sold, ROUND(SUM(oi.line_revenue), 2) AS total_revenue, ROUND(100.0 * (SUM(oi.line_revenue) - SUM(oi.line_cost)) / NULLIF(SUM(oi.line_revenue), 0), 2) AS gross_margin_pct FROM sales_order_items oi JOIN sales_orders o ON oi.order_id = o.id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY p.id, p.sku, p.name ORDER BY total_revenue DESC LIMIT 10;"
+    }
+  ]
+}
