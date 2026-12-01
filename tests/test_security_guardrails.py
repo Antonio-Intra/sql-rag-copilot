@@ -327,3 +327,34 @@ def test_server_blocks_static_path_traversal_variants() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_gemini_provider_never_exposes_api_key_in_url_or_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    import urllib.error
+    import urllib.request
+    from sql_rag.contracts import RuntimeConfig
+    from sql_rag.llm.providers import GeminiProvider, _post_json
+
+    secret = "test_secret_gemini_key_999"
+    captured: dict[str, object] = {}
+
+    def fake_urlopen(req, timeout=25.0):  # type: ignore[no-untyped-def]
+        captured["url"] = req.full_url
+        captured["headers"] = {k.lower(): v for k, v in req.header_items()}
+        raise urllib.error.URLError("simulated network failure")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    cfg = RuntimeConfig(gemini_api_key=secret, gemini_model="gemini-3.8-flash")
+    provider = GeminiProvider(cfg)
+    with pytest.raises(RuntimeError) as exc_info:
+        provider._generate_text("SELECT 1")
+
+    assert secret not in str(captured.get("url", ""))
+    assert "key=" not in str(captured.get("url", ""))
+    assert captured["headers"]["x-goog-api-key"] == secret  # type: ignore[index]
+    assert secret not in str(exc_info.value)
+
+    with pytest.raises(RuntimeError) as post_exc:
+        _post_json(f"https://example.com/endpoint?key={secret}", {"ping": 1})
+    assert secret not in str(post_exc.value)

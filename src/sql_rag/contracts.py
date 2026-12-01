@@ -40,7 +40,7 @@ class RuntimeConfig:
 
     provider: ProviderType = ProviderType.DEMO
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3-flash-preview"
     openai_api_key: str = ""
     openai_base_url: str = "https://api.groq.com/openai/v1"
     openai_model: str = "llama-3.3-70b-versatile"
@@ -64,7 +64,7 @@ class RuntimeConfig:
         return cls(
             provider=ProviderType.from_str(os.getenv("LLM_PROVIDER", "demo")),
             gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
-            gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+            gemini_model=os.getenv("GEMINI_MODEL", "gemini-3-flash-preview"),
             openai_api_key=os.getenv("OPENAI_API_KEY", ""),
             openai_base_url=os.getenv("OPENAI_BASE_URL", "https://api.groq.com/openai/v1"),
             openai_model=os.getenv("OPENAI_MODEL", "llama-3.3-70b-versatile"),

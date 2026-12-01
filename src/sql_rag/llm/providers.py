@@ -393,7 +393,7 @@ def _post_json(
     url: str,
     payload: dict[str, Any],
     headers: dict[str, str] | None = None,
-    timeout_s: float = 25.0,
+    timeout_s: float = 45.0,
 ) -> dict[str, Any]:
     body = json.dumps(payload).encode("utf-8")
     req_headers = {"Content-Type": "application/json"}
@@ -406,9 +406,11 @@ def _post_json(
             return json.loads(raw)
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"HTTP {exc.code} calling {url}: {detail[:300]}") from exc
+        safe_url = url.split("?", 1)[0]
+        raise RuntimeError(f"HTTP {exc.code} calling {safe_url}: {detail[:300]}") from exc
     except urllib.error.URLError as exc:
-        raise RuntimeError(f"Network error calling {url}: {exc.reason}") from exc
+        safe_url = url.split("?", 1)[0]
+        raise RuntimeError(f"Network error calling {safe_url}: {exc.reason}") from exc
 
 
 class GeminiProvider(BaseLLMProvider):
@@ -425,13 +427,17 @@ class GeminiProvider(BaseLLMProvider):
             raise RuntimeError("GEMINI_API_KEY is not configured.")
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.model}:generateContent?key={self.api_key}"
+            f"{self.model}:generateContent"
         )
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.1},
         }
-        data = _post_json(url, payload)
+        data = _post_json(
+            url,
+            payload,
+            headers={"x-goog-api-key": self.api_key},
+        )
         candidates = data.get("candidates", [])
         if not candidates:
             raise RuntimeError("Gemini returned no candidates.")

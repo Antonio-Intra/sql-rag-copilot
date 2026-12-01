@@ -90,7 +90,7 @@ flowchart TD
 ### 5. Multi-Provider LLM Adapters (`src/sql_rag/llm/providers.py`)
 - Zero-SDK HTTP integration using Python's standard library (`urllib.request`) with unified routing across four backends:
   - `demo`: 100% offline deterministic heuristic SQL generator and grounded synthesizer for reproducible testing without API keys.
-  - `gemini`: Google Gemini REST adapter (`gemini-2.5-flash` default).
+  - `gemini`: Google Gemini REST adapter (`gemini-3-flash-preview` default).
   - `openai_compat`: Any OpenAI-compatible `/chat/completions` endpoint (configured out of the box for Groq `llama-3.3-70b-versatile`, also compatible with OpenAI, OpenRouter, or Together).
   - `ollama`: Local inference adapter via `/api/chat` (`llama3.2` default).
 
@@ -161,7 +161,7 @@ By default, `.env.example` runs offline with `LLM_PROVIDER=demo`. To connect a l
   ```dotenv
   LLM_PROVIDER=gemini
   GEMINI_API_KEY=your_gemini_api_key_here
-  GEMINI_MODEL=gemini-2.5-flash
+  GEMINI_MODEL=gemini-3-flash-preview
   ```
 - **Groq or Any OpenAI-Compatible Endpoint (OpenAI, OpenRouter, Together):**
   ```dotenv
