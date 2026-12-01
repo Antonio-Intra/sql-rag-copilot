@@ -1,0 +1,18 @@
+[project]
+name = "sql-rag-copilot"
+version = "0.1.0"
+description = "Deterministic Text-to-SQL RAG Copilot with sqlglot AST guardrails, semantic domain ontology, multi-provider LLM routing, and automated observability evaluations."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "sqlglot>=30.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

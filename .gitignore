@@ -1,0 +1,24 @@
+# Environments & secrets
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+
+# Generated runtime artifacts (keep seed scripts & tracked schema)
+data/*.db
+data/*.sqlite
+evals/reports/*.json
+!evals/datasets/*.json
+
+# Node / OS
+node_modules/
+.DS_Store
+Thumbs.db
