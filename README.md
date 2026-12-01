@@ -212,8 +212,10 @@ python -m sql_rag.evals.runner --provider gemini
 ### 5. Launch the API Server & Observability Web UI
 
 ```bash
-python -m sql_rag.api.server
+python run.py
 ```
+
+*(Equivalent with `PYTHONPATH=src`: `python -m sql_rag.api.server`)*
 
 Open `http://127.0.0.1:8080` in your browser. Exposed API endpoints:
 
@@ -234,6 +236,7 @@ sql-rag-copilot/
 ├── .gitignore
 ├── pyproject.toml
 ├── requirements.txt
+├── run.py
 ├── README.md
 ├── data/
 │   ├── observability.db
