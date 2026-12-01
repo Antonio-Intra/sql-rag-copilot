@@ -554,12 +554,13 @@ function updateKpiDom(summary) {
   document.getElementById('kpi-avg-latency').textContent = formatMs(summary.avg_latency_ms ?? 0);
 }
 
-function renderEvalReport(report) {
+function renderEvalReport(rawReport) {
   const pillText = document.getElementById('eval-rate-text');
   const metaLine = document.getElementById('eval-meta-line');
   const wrap = document.getElementById('eval-table-wrap');
+  const report = rawReport && rawReport.report !== undefined ? rawReport.report : rawReport;
 
-  if (!report || report.report === null || !Array.isArray(report.results)) {
+  if (!report || !Array.isArray(report.results)) {
     pillText.textContent = 'n/a';
     metaLine.textContent = 'Nenhuma execucao de Golden Eval Suite salva. Clique em "Run Golden Eval Suite".';
     wrap.innerHTML = '<div style="padding:16px; color:var(--muted);">Sem resultados de benchmark ainda.</div>';

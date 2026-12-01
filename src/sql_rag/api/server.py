@@ -124,14 +124,39 @@ def _make_handler(state: _CopilotAppState) -> type[BaseHTTPRequestHandler]:
             path = parsed.path
 
             if path == "/api/health":
-                db_exists = resolve_project_path(state.config.db_path).is_file()
+                db_file = resolve_project_path(state.config.db_path)
+                db_exists = db_file.is_file()
+                allowed_tables = sorted(state.harness.retriever.get_allowed_table_names())
+                db_rows = 0
+                if db_exists:
+                    try:
+                        import sqlite3
+
+                        with sqlite3.connect(
+                            f"file:{db_file.as_posix()}?mode=ro", uri=True
+                        ) as conn:
+                            for tbl in allowed_tables:
+                                db_rows += int(
+                                    conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
+                                )
+                    except Exception:
+                        db_rows = 0
+                configured_providers = ["demo", "ollama"]
+                if state.config.gemini_api_key:
+                    configured_providers.append("gemini")
+                if state.config.openai_api_key:
+                    configured_providers.append("openai_compat")
                 self._send_json(
                     HTTPStatus.OK,
                     {
                         "status": "ok",
                         "provider": state.config.provider.value,
+                        "available_providers": [p.value for p in ProviderType],
+                        "configured_providers": configured_providers,
                         "db_exists": db_exists,
-                        "allowed_tables": sorted(state.harness.retriever.get_allowed_table_names()),
+                        "db_ready": db_exists,
+                        "db_rows": db_rows,
+                        "allowed_tables": allowed_tables,
                     },
                 )
                 return
