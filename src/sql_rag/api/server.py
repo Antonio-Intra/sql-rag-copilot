@@ -10,7 +10,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from sql_rag.config import PROJECT_ROOT, load_config, resolve_project_path
 from sql_rag.contracts import ProviderType, RuntimeConfig
@@ -69,10 +69,17 @@ def _make_handler(state: _CopilotAppState) -> type[BaseHTTPRequestHandler]:
             return data if isinstance(data, dict) else {}
 
         def _serve_static(self, req_path: str) -> None:
-            rel = req_path.lstrip("/")
+            decoded = req_path
+            for _ in range(2):
+                next_decoded = unquote(decoded)
+                if next_decoded == decoded:
+                    break
+                decoded = next_decoded
+
+            rel = decoded.lstrip("/")
             if not rel:
                 rel = "index.html"
-            if "\\" in rel or ".." in rel.split("/"):
+            if "\x00" in rel or "\\" in rel or ".." in rel.split("/"):
                 self._send_json(HTTPStatus.FORBIDDEN, {"error": "Forbidden path."})
                 return
 

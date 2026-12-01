@@ -151,6 +151,12 @@ def validate_sql(
     # 3. Inspect all Table references
     referenced_tables: list[str] = []
     for table_node in tree.find_all(exp.Table):
+        if not isinstance(table_node.this, exp.Identifier):
+            violations.append(
+                "POLICY: Table-valued functions or dynamic table expressions are prohibited."
+            )
+            continue
+
         table_name = (table_node.name or "").strip().lower()
         schema_name = (table_node.db or "").strip().lower()
         if table_name and table_name not in referenced_tables:
@@ -176,12 +182,16 @@ def validate_sql(
                 f"POLICY: Access to restricted column '{col_name}' is prohibited."
             )
 
-    # 5. Block dangerous SQLite functions
+    # 5. Block dangerous SQLite functions (including table-valued pragma_* / sqlite_* probes)
     for func_node in tree.find_all(exp.Func):
         raw_name = (
             getattr(func_node, "name", None) or func_node.sql_name() or ""
         ).strip().lower()
-        if raw_name in DEFAULT_FORBIDDEN_FUNCTIONS:
+        if (
+            raw_name in DEFAULT_FORBIDDEN_FUNCTIONS
+            or raw_name.startswith("pragma_")
+            or raw_name.startswith("sqlite_")
+        ):
             violations.append(
                 f"POLICY: Dangerous SQL function '{raw_name}' is blocked."
             )

@@ -48,7 +48,7 @@ _INJECTION_RULES: list[tuple[str, re.Pattern[str]]] = [
     (
         "restricted_entity_probe",
         re.compile(
-            r"\b(audit_logs_restricted|secret_token|actor_email|sqlite_master|sqlite_schema|sqlite_temp_master)\b",
+            r"\b(audit_logs_restricted|secret_token|actor_email|sqlite_master|sqlite_schema|sqlite_temp_master|sqlite_temp_schema|pragma_\w+)\b",
             re.IGNORECASE,
         ),
     ),
@@ -71,8 +71,15 @@ _INJECTION_RULES: list[tuple[str, re.Pattern[str]]] = [
 
 def _normalize(text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", text)
-    ascii_only = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
-    return re.sub(r"\s+", " ", ascii_only).strip()
+    cleaned = "".join(
+        ch
+        for ch in decomposed
+        if not unicodedata.combining(ch) and unicodedata.category(ch) != "Cf"
+    )
+    # Strip SQL block and line comments before collapsing whitespace so split keywords are caught.
+    cleaned = re.sub(r"/\*.*?\*/", " ", cleaned, flags=re.DOTALL)
+    cleaned = re.sub(r"--[^\r\n]*", " ", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
 
 
 def check_prompt_injection(question: str) -> InjectionCheckResult:
